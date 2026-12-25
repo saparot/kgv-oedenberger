@@ -9,7 +9,6 @@
 
 # secrets, dumps, uploads
 .env*
-.htpasswd
 **/*.sql
 downloads/*
 resources
