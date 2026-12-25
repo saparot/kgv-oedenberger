@@ -6,7 +6,7 @@
 
 **Architecture:** A Coolify MariaDB holds the data; the app is a multi-stage FrankenPHP image that Coolify builds from the root `Dockerfile` and configures through environment variables. The steps run in order: database, image, updates, downloads.
 
-**Tech Stack:** PHP 8.4, Symfony 6.4, Doctrine ORM 2, Webpack Encore, FrankenPHP/Caddy, MariaDB 11.8, Coolify 4.7
+**Tech Stack:** PHP 8.4, Symfony 6.4, Doctrine ORM 2, Webpack Encore, FrankenPHP/Caddy, MariaDB 12.3, Coolify 4.7
 
 **Spec:** `docs/superpowers/specs/2026-12-25-coolify-migration-design.md`
 
@@ -15,8 +15,8 @@
 - The repo is public. Never commit or bake into an image: the dump, real credentials, uploaded files. The dump lives at `~/kgv-dump/legacy.sql`, the files at `~/kgv-dump/downloads/`.
 - `main` is protected: one branch and PR per step; the owner merges. Every merge deploys to Coolify.
 - The live site and its database are read-only for this work. `main-legacy` is not touched.
-- Coolify: only project `ogdjglpx0dn9ihg3s5nlqrig`, environment `xeqkmy3wbzaoxcjwtqlszbnj`, app `hk88wsgscoc4ks4o4cs4og8w`. Nothing is deleted.
-- MariaDB image `mariadb:11.8`. Symfony stays on 6.4. Markdown documentation is in English.
+- Coolify: only project `ogdjglpx0dn9ihg3s5nlqrig`, environment `xeqkmy3wbzaoxcjwtqlszbnj`, app `hk88wsgscoc4ks4o4cs4og8w`, database `eaeu3xcotclotlacpxvc8pni`. Nothing is deleted.
+- MariaDB image `mariadb:12.3`, locally and in Coolify. Symfony stays on 6.4. Markdown documentation is in English.
 - Expected rows: `news` 21, `executive` 5, `download_file` 4, `user` 2, `playground` 1, `doctrine_migration_versions` 0 (recheck against the dump).
 
 ## Review Focus
@@ -27,10 +27,12 @@
 - `templates/**/*.md` pages (rules, costs, history): not lost through `.dockerignore` (Task 3, Step 4).
 - A missing or wrong `DATABASE_URL`: the container logs a clear error to stderr, the page shows a generic error without credentials (Task 3, Step 5).
 
-## Needed from the owner
+## Status and owner input
 
-1. Before Task 1: the dump, and the `downloads/` folder copied at the same time.
-2. Before Task 2: the Coolify server UUID (the MCP token sees no servers; it is in the URL of the server page), and one upload of the dump in the Coolify UI, because the MCP server cannot upload files.
+- The owner approved this plan on 2026-12-25, including these Coolify changes: environment variables, port, health check and the downloads volume. Execution: native, in one session (superpowers:executing-plans).
+- The dump and the `downloads/` folder are in `~/kgv-dump/`.
+- Create `feat/database` from `docs/coolify-migration-design`, so that the design and this plan are part of the first PR.
+- Still needed in Task 2: the owner uploads the dump in the Coolify UI, because the MCP server cannot upload files. Not before Task 1 has passed.
 
 ---
 
@@ -46,7 +48,7 @@
 **Interfaces:**
 - Produces: service `kgvdb` on port 3307, database `kgvdb`, user `developer`; `bin/import-dump.sh <dump.sql>`; `bin/db-counts.sql`, which prints one `table, rows` line per table.
 
-- [ ] **Step 1:** In `docker-compose.yml`, pin `mariadb:11.8`, add the named volume `kgvdb-data:/var/lib/mysql`, and drop the obsolete `version` key and the `--default-authentication-plugin` option (check first that no client needs it). The fake data stays as the init script.
+- [ ] **Step 1:** In `docker-compose.yml`, pin `mariadb:12.3`, add the named volume `kgvdb-data:/var/lib/mysql`, and drop the obsolete `version` key and the `--default-authentication-plugin` option (check first that no client needs it). The fake data stays as the init script.
 - [ ] **Step 2:** Write `bin/db-counts.sql`: exact `COUNT(*)` for the six tables listed under Global Constraints.
 - [ ] **Step 3:** Write `bin/import-dump.sh <dump.sql>`. It fails with a message if the argument is missing, the file does not exist, or the file lies inside the repo. It drops and recreates only the local `kgvdb` database, imports with `utf8mb4`, stops on the first SQL error, and prints the counts.
 - [ ] **Step 4:** Check the guards: no argument, a missing file and a file inside the repo each exit non-zero and leave the counts unchanged.
@@ -58,13 +60,14 @@
 ### Task 2: Coolify database
 
 **Interfaces:**
-- Produces: database `kgv-legacy-db`, its internal host name, and `DATABASE_URL` on the app.
+- Consumes: the running database `eaeu3xcotclotlacpxvc8pni`, created by the owner (image `mariadb:12.3`, database `default`, user `mariadb`, not public, volume at `/var/lib/mysql`).
+- Produces: the imported data and `DATABASE_URL` on the app.
 
-- [ ] **Step 1:** Create it through the Coolify MCP server (`create_database`, action `mariadb`): name `kgv-legacy-db`, image `mariadb:11.8`, database `kgv_legacy`, user `kgv_legacy`, generated passwords, `is_public: false`, the project and environment above.
-- [ ] **Step 2:** Confirm with `list_storages` that a persistent volume is mounted at `/var/lib/mysql`, then start the database. Expected: status `running:healthy`.
+- [ ] **Step 1:** Confirm that the database still matches the description above and is `running:healthy`.
+- [ ] **Step 2:** Confirm that it is empty (no tables in `default`) before anything is imported.
 - [ ] **Step 3:** The owner imports `legacy.sql` in the Coolify UI (database, import backup) and runs `bin/db-counts.sql` in the database terminal. Expected: the same counts as in Task 1.
 - [ ] **Step 4:** Restart the database and count again. Expected: unchanged.
-- [ ] **Step 5:** Set `DATABASE_URL` on the app: internal host, `serverVersion=11.8.8-MariaDB` (use the version the server reports), `charset=utf8mb4`, runtime only.
+- [ ] **Step 5:** Set `DATABASE_URL` on the app: internal host, `serverVersion=<version the server reports>-MariaDB`, `charset=utf8mb4`, runtime only.
 
 ---
 

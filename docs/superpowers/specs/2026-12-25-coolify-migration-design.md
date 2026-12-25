@@ -1,6 +1,6 @@
 # Run the legacy site on Coolify: design
 
-Status: draft, waiting for approval
+Status: approved by the owner on 2026-12-25
 
 ## Intent
 
@@ -50,9 +50,9 @@ Status: draft, waiting for approval
 
 ### Step 1: database
 
-- Create a Coolify MariaDB database (preconfigured type, image `mariadb:11.8`, same version as the rewrite; the owner chose it over MySQL 8.4 as the leaner option, the data is simple enough to move) in the same project and environment as the app. Not public. Coolify gives it its own persistent volume, independent of app deployments.
+- Create a Coolify MariaDB database (preconfigured type; created by the owner with image `mariadb:12.3`; the owner chose MariaDB over MySQL 8.4 as the leaner option, the data is simple enough to move) in the same project and environment as the app. Not public. Coolify gives it its own persistent volume, independent of app deployments.
 - The owner exports the live database as an SQL dump (schema and data, UTF-8) and stores it outside the repo. This dump is the reference state; no changes are made on the live site afterwards without a new dump.
-- Local first: replace `mariadb:latest` with `mariadb:11.8` in `docker-compose.yml` and add a named volume, so the local database survives restarts. The fake data stays as the default. A documented command loads the real dump from a path outside the repo.
+- Local first: replace `mariadb:latest` with `mariadb:12.3` in `docker-compose.yml` and add a named volume, so the local database survives restarts. The fake data stays as the default. A documented command loads the real dump from a path outside the repo.
 - Import the same dump into Coolify only after it worked locally. If the import cannot be done through the Coolify MCP server, the owner uploads it in the Coolify UI.
 - The import is a documented, repeatable overwrite, so a newer dump can replace the data at any time.
 - **Done when:** the app runs locally against the imported data, `doctrine:schema:validate` shows no unexplained difference, umlauts are correct, row counts match between the dump, the local and the Coolify database, and the Coolify data is still there after a database restart.
