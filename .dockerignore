@@ -1,0 +1,31 @@
+# Never add a pattern that matches templates/**/*.md: that is website content.
+.git
+.gitignore
+.github
+.idea
+.claude
+.superpowers
+**/.DS_Store
+
+# secrets, dumps, uploads
+.env*
+.htpasswd
+**/*.sql
+downloads/*
+resources
+
+# built inside the image
+vendor
+node_modules
+var
+public/build
+public/bundles
+
+# not needed at runtime
+docs
+tests
+public/.htaccess
+Dockerfile
+docker-compose.yml
+.dockerignore
+/*.md

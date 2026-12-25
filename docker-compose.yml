@@ -13,5 +13,20 @@ services:
       - ./docker/mysql/create-db-oedenberger.sql:/docker-entrypoint-initdb.d/dump.sql
       - kgvdb-data:/var/lib/mysql
 
+  # The production image, only started with: docker compose --profile prod up -d --build
+  app:
+    profiles: ['prod']
+    build: .
+    depends_on:
+      - kgvdb
+    environment:
+      APP_ENV: 'prod'
+      APP_DEBUG: '0'
+      APP_SECRET: 'insecure-dev-secret'
+      DATABASE_URL: 'mysql://developer:insecure-dev-pw@kgvdb:3306/kgvdb?serverVersion=12.3.4-MariaDB&charset=utf8mb4'
+      TRUSTED_PROXIES: '127.0.0.1,REMOTE_ADDR'
+    ports:
+      - '8080:80'
+
 volumes:
   kgvdb-data:
