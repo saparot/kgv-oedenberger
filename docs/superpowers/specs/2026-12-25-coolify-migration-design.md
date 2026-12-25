@@ -53,6 +53,7 @@ Status: draft, waiting for approval
 - The owner exports the live database as an SQL dump (schema and data, UTF-8) and stores it outside the repo. This dump is the reference state; no changes are made on the live site afterwards without a new dump.
 - Local first: replace `mariadb:latest` with `mariadb:11.8` in `docker-compose.yml` and add a named volume, so the local database survives restarts. The fake data stays as the default. A documented command loads the real dump from a path outside the repo.
 - Import the same dump into Coolify only after it worked locally. If the import cannot be done through the Coolify MCP server, the owner uploads it in the Coolify UI.
+- The import is a documented, repeatable overwrite, so a newer dump can replace the data at any time.
 - **Done when:** the app runs locally against the imported data, `doctrine:schema:validate` shows no unexplained difference, umlauts are correct, row counts match between the dump, the local and the Coolify database, and the Coolify data is still there after a database restart.
 
 ### Step 2: Docker image
@@ -60,23 +61,24 @@ Status: draft, waiting for approval
 - Rewrite the `Dockerfile` after the one of the rewrite (`kgv-with-coolify`): multi-stage, pinned FrankenPHP with PHP 8.4, separate Node and Composer stages, small runtime stage, `Caddyfile` and entrypoint as files. Port 80.
 - Differences from the reference: Webpack Encore instead of Tailwind/AssetMapper; `pdo_mysql` without the Postgres extensions; no migration step, because there are no migrations.
 - Add a `.dockerignore` that keeps `.git`, `vendor`, `node_modules`, `.env*`, dumps and `downloads/` content out. `templates/**/*.md` must stay in the image: it is website content.
-- Configuration comes from environment variables at runtime. Build-time values are dummies; no secret ends up in the image. `createEnvFile.php` is not used here.
+- Configuration comes from environment variables at runtime. Build-time values are dummies; no secret ends up in the image. The build creates a non-secret `.env`, because Symfony expects the file and the repo has none. `createEnvFile.php` is not used here.
 - Symfony trusts the Coolify proxy, otherwise `requires_channel: https` on the admin area causes a redirect loop.
 - Logs go to stderr so that Coolify shows them.
-- Set in Coolify: port 80, health check, `APP_ENV=prod`, `APP_DEBUG=0`, a new `APP_SECRET`, `DATABASE_URL` with the internal host, `MAILER_DSN=null://null`, and dummy values for the reCAPTCHA and contact form variables, which the container needs but the site does not use.
+- Set in Coolify: port 80, health check, `APP_ENV=prod`, `APP_DEBUG=0`, a new `APP_SECRET`, `DATABASE_URL` with the internal host, `MAILER_DSN=null://null`, and dummy values for the `GOOGLE_RECAPTCHA_*` and `EWZ_RECAPTCHA_*` variables, which the configuration needs but the site does not use.
+- Test records are removed after the checks. Until step 4, no files are uploaded or deleted in the admin area on the test domain, because they would be lost.
 - **Done when:** the image builds and runs locally against the local database; the Coolify deployment is green; all public pages answer on the test domain like on the live site; admin login and creating, editing and deleting a news item work; a news item survives a redeployment.
 
 ### Step 3: security updates
 
 - Update all Composer packages within the current constraints. A trial run gave Symfony 6.4.53 and no remaining advisories. Raise `symfony/twig-bundle` from 5.4 to 6.4 as well.
-- Fix the npm findings where possible without a major upgrade. Those that remain are listed with a reason.
+- Fix the npm findings where possible without a major upgrade. Those that remain are listed with a reason; CKEditor 4 (admin news editor only) is end of life and probably among them.
 - Abandoned packages (for example `sensio/framework-extra-bundle`) stay, because they have no open advisories and replacing them does not pay off for a transitional app.
 - **Done when:** `composer audit` reports no advisories, phpstan level 3 is clean, and the checks from step 2 pass again locally and in Coolify.
 
 ### Step 4: downloads
 
 - Add a persistent Coolify volume mounted at `/app/downloads`, writable for the PHP process.
-- The owner provides the content of `downloads/` from the web hosting; the files are copied into the volume. Until then the download links on the test domain fail, which is accepted.
+- The owner provides the content of `downloads/` from the web hosting; the files are copied into the volume. They should be copied at the same time as the dump, because the database stores the file names. Until then the download links on the test domain fail, which is accepted.
 - **Done when:** all files listed on `/verein/downloads` can be downloaded, an upload in the admin area works, and both survive a redeployment.
 
 ## Constraints
@@ -84,6 +86,7 @@ Status: draft, waiting for approval
 - `main` is protected: every code change goes through a PR. Each merge to `main` deploys to Coolify.
 - Steps 1 to 3 each get their own PR. Step 4 needs one only if code changes are necessary.
 - Approval of this design covers creating the database, environment variables, port, health check and volume in the project "KGV Development". It does not cover deleting anything in Coolify or changes outside this project.
+- PRs to `main` have no automatic checks, because the only workflow runs on `main-legacy`. The checks listed under "Done when" are run by hand.
 - Credentials exist only in Coolify and in untracked local files.
 
 ## Left to the builder
