@@ -23,7 +23,7 @@ trait PageviewMixin {
 
     abstract function getKgvUrls (): ?KgvUrls;
 
-    abstract function render (string $view, array $parameters = [], Response $response = null): Response;
+    abstract function render (string $view, array $parameters = [], ?Response $response = null): Response;
 
     function getCategory (): ?string {
         return null;
@@ -35,7 +35,7 @@ trait PageviewMixin {
         return $this;
     }
 
-    private function renderPageView (Response $response = null): Response {
+    private function renderPageView (?Response $response = null): Response {
         $tpData = $this->getTemplateData();
 
         return $this->render($this->getTemplate(), $tpData, $response);
