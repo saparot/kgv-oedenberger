@@ -136,8 +136,16 @@
 
 ### Task 6: Persistent downloads
 
-- [ ] **Step 1:** Compare the names in `~/kgv-dump/downloads/` with `download_file.file_name`. Expected: all 4 present, byte-identical names including umlauts and spaces.
-- [ ] **Step 2:** Mount the files locally at `/app/downloads`. Expected: all 4 links on `/verein/downloads` answer 200, and the files match the originals by checksum.
+- [ ] **Step 1:** The files in `~/kgv-dump/downloads/` were downloaded through the website, so they carry the public names (contents verified identical to the live site on 2026-12-25). Copy them to `~/kgv-dump/downloads-server/` under the names in `download_file.file_name`, otherwise the app does not find them:
+
+  | id | downloaded as | name on the server |
+  |---|---|---|
+  | 9 | `anschrift-nderungsformular.pdf` | `63ccd78381413_2021_Wohnungsaenderung.pdf` |
+  | 10 | `genehmigungsantrag-solaranlage.pdf` | `63ccd8252f0e5_2022_Antrag_Genehmigung_Solaranlage.pdf` |
+  | 13 | `merkblatt-f-r-p-chter-des-stadtverbandes.pdf` | `63ccda1572b8d_2022_Merkblatt_neu.pdf` |
+  | 14 | `antrag-laubenversicherung.pdf` | `694a4f0c748b0_Antrag Laubenversicherung.pdf` |
+
+- [ ] **Step 2:** Mount `~/kgv-dump/downloads-server/` locally at `/app/downloads`. Expected: all 4 links on `/verein/downloads` answer 200, and the files match the originals by checksum.
 - [ ] **Step 3:** Create a persistent volume at `/app/downloads` (`manage_storage`, type `persistent`) and redeploy.
 - [ ] **Step 4:** Copy the files into the volume, readable and writable for the PHP user. The MCP server cannot upload files, so the owner runs the prepared command on the server.
 - [ ] **Step 5:** On the test domain: all 4 downloads match by checksum. The owner uploads a test file. After a redeployment, all 5 still work. The owner deletes the test file.
