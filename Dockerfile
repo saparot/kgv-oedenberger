@@ -38,7 +38,9 @@ CONTACT_FORM_FROM=dummy@example.org
 EOF
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
  && php bin/console cache:clear \
- && php bin/console assets:install public
+ && php bin/console assets:install public \
+ # without dummies for these two, a missing variable is an error that names it \
+ && sed -i '/^APP_SECRET=/d; /^DATABASE_URL=/d' .env
 
 # 4) Runtime: no Composer, no Node, not root
 FROM php_base AS runtime

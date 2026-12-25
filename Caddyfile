@@ -5,5 +5,7 @@
 :80 {
 	encode zstd br gzip
 	root * /app/public
+	# same value as on the old web hosting; browsers ignore it over plain http
+	header Strict-Transport-Security "max-age=31536000"
 	php_server
 }
