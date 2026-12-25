@@ -10,4 +10,4 @@ When merging `main` into `main-legacy`: changes made for Coolify/Docker do not b
 ## Working agreements
 
 - Plan new tasks with the Superpowers skills before changing code: `superpowers:brainstorming` for requirements and design, then `superpowers:writing-plans` for the implementation plan. The plugin is enabled for this repo in `.claude/settings.json`.
-- Write all Markdown files in English.
+- Write Markdown documentation in English. Exception: `templates/**/*.md` is website content and stays German.
