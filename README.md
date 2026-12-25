@@ -34,23 +34,22 @@ The script prints the row counts at the end. `bin/db-counts.sql` contains the sa
 
 ### Coolify (branch `main`)
 
-Every push to `main` builds the `Dockerfile` and deploys the image to https://legacy.kgv.app.saparot.io.
+Every push to `main` builds the `Dockerfile` and deploys the image to https://www.oedenberger.de (also reachable at https://legacy.kgv.app.saparot.io).
 
 - The container listens on port 80. Health check: `/datenschutz`, which needs no database.
 - These environment variables are set in Coolify, for runtime only: `APP_ENV`, `APP_DEBUG`, `APP_SECRET`, `DATABASE_URL`, `TRUSTED_PROXIES`, `MAILER_DSN`, `GOOGLE_RECAPTCHA_*` and `EWZ_RECAPTCHA_*`. The image contains only dummy values.
 - Uploaded files are kept in a persistent volume at `/app/downloads`. It must be writable for `www-data`. The file names must match `download_file.file_name` in the database.
 - Logs go to stderr and appear in Coolify.
 
-Run the same image locally on http://localhost:8080 and compare all public pages with the live site:
+Run the same image locally on http://localhost:8080:
 
 ```
 docker compose --profile prod up -d --build
-bin/smoke.sh http://localhost:8080
 ```
 
-### Web hosting (branch `main-legacy`)
+### Old web hosting (branch `main-legacy`)
 
-The GitHub workflow `.github/workflows/deploy.yml` deploys every push straight to production. Manual steps:
+No longer serves the domain since 2026-12-25, kept as a fallback. The GitHub workflow `.github/workflows/deploy.yml` still deploys every push to it. Manual steps:
 
 1. read https://symfony.com/doc/current/deployment.html
 2. `composer install --no-dev --optimize-autoloader`
