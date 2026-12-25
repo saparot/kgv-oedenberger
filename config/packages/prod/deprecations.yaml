@@ -1,8 +1,4 @@
-# As of Symfony 5.1, deprecations are logged in the dedicated "deprecation" channel when it exists
+# Deprecations get their own channel without a handler, so they are not logged: the packages are frozen on
+# old versions and write several lines per request, which would bury real errors.
 monolog:
     channels: [deprecation]
-    handlers:
-        deprecation:
-            type: stream
-            channels: [deprecation]
-            path: php://stderr
