@@ -49,13 +49,17 @@ summary() {
 }
 
 check() {
-    local path=$1 id=$2 expected actual errors
+    local path=$1 id=$2 expected actual errors status='200'
+    case $path in /register|/willkommen.htm) status='30[12]' ;; esac
     expected=$(summary "$live$path" "$tmp/$id.live")
     actual=$(summary "$base$path" "$tmp/$id.body")
     # tags are removed, because PHP prints "<b>Warning</b>:"
     errors=$(sed 's/<[^>]*>//g' "$tmp/$id.body" | grep -oE '(Deprecated|Warning|Fatal error):' | sort -u | tr '\n' ' ')
     if [ "${expected%%|*}" = 000 ]; then
         echo "FAIL $path: live site not reachable"
+    elif [[ ! ${actual%%|*} =~ ^$status$ ]]; then
+        # checked on its own, because both sides can be broken in the same way
+        echo "FAIL $path: status ${actual%%|*}, expected $status"
     elif [ "$actual" != "$expected" ]; then
         echo "FAIL $path: expected [$expected], got [$actual]"
     elif [ -n "$errors" ]; then
